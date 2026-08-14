@@ -1,60 +1,64 @@
---[[ Made by coolcapidog
-Channel ->> https://www.youtube.com/c/coolcapidog
-You can change the settings but you shouldn't change anything except settings.
-]]
-
-local NormalWalkSpeed = 16
-local SprintSpeed = 25
-local CameraEffect = true
-
-local cas = game:GetService("ContextActionService")
-local Leftc = Enum.KeyCode.LeftControl
-local RightC = Enum.KeyCode.RightControl
-local player = game:GetService("Players").LocalPlayer
-local char = player.Character or player.CharacterAdded:Wait()
-local Humanoid = char:WaitForChild("Humanoid")
-
-local Camera = game.Workspace.CurrentCamera
+herelocal Players = game:GetService("Players")
+local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local UIS = game:GetService("UserInputService")
 
-UIS.InputBegan:Connect(function(key, gameProcessed)
-	if gameProcessed then return end
-	if key.KeyCode == Enum.KeyCode.LeftShift then
-		if CameraEffect == true then
-			TweenService:Create(Camera, TweenInfo.new(0.5), {FieldOfView = 90}):Play()
-		end
-		Humanoid.WalkSpeed = SprintSpeed
-	end
-end)
+-- Configurações de velocidade
+local WALK_SPEED = 8    -- Velocidade de caminhada lenta (padrão do Roblox é 16)
+local SPRINT_SPEED = 22  -- Velocidade ao correr
+local FOV_WALK = 70      -- Campo de visão normal
+local FOV_SPRINT = 85    -- Campo de visão ao correr
 
-UIS.InputEnded:Connect(function(key, gameProcessed)
-	if gameProcessed then return end
-	if key.KeyCode == Enum.KeyCode.LeftShift then
-		if CameraEffect == true then
-			TweenService:Create(Camera, TweenInfo.new(0.5), {FieldOfView = 70}):Play()
-		end
-		Humanoid.WalkSpeed = NormalWalkSpeed
-	end
-end)
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local isSprinting = false
 
---------------------------------------------------- Mobile Button
+-- Função para atualizar a velocidade e a câmera
+local function toggleSprint()
+	local character = player.Character
+	if not character then return end
+	
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
 
-local function handleContext(name, state, input)
-	if state == Enum.UserInputState.Begin then
-		if CameraEffect == true then
-			TweenService:Create(Camera, TweenInfo.new(0.5), {FieldOfView = 90}):Play()
-		end
-		Humanoid.WalkSpeed = SprintSpeed
+	isSprinting = not isSprinting
+
+	if isSprinting then
+		humanoid.WalkSpeed = SPRINT_SPEED
+		TweenService:Create(camera, TweenInfo.new(0.4), {FieldOfView = FOV_SPRINT}):Play()
 	else
-		if CameraEffect == true then
-			TweenService:Create(Camera, TweenInfo.new(0.5), {FieldOfView = 70}):Play()
-		end
-		Humanoid.WalkSpeed = NormalWalkSpeed
+		humanoid.WalkSpeed = WALK_SPEED
+		TweenService:Create(camera, TweenInfo.new(0.4), {FieldOfView = FOV_WALK}):Play()
 	end
 end
 
-cas:BindAction("Sprint", handleContext, true, Leftc, RightC)
-cas:SetPosition("Sprint", UDim2.new(.2, 0, .5, 0))
-cas:SetTitle("Sprint", "Sprint")
-cas:GetButton("Sprint").Size = UDim2.new(.3, 0, .3, 0)
+-- Ajusta a velocidade inicial quando o personagem renasce
+local function onCharacterAdded(char)
+	local humanoid = char:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = WALK_SPEED
+	isSprinting = false
+end
+
+if player.Character then
+	onCharacterAdded(player.Character)
+end
+player.CharacterAdded:Connect(onCharacterAdded)
+
+-- Suporte para Computador (Tecla Shift Esquerdo)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		toggleSprint()
+	end
+end)
+
+-- Suporte para Celular (Botão na Tela)
+local function handleMobileAction(actionName, inputState, inputObject)
+	if inputState == Enum.UserInputState.Begin then
+		toggleSprint()
+	end
+end
+
+ContextActionService:BindAction("SprintToggle", handleMobileAction, true, Enum.KeyCode.ButtonR2)
+ContextActionService:SetPosition("SprintToggle", UDim2.new(0.7, 0, 0.5, 0))
+ContextActionService:SetTitle("SprintToggle", "Correr/Andar")
